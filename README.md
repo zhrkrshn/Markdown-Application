@@ -58,6 +58,19 @@ curl 'localhost:8000/notes?limit=20&offset=0'
             "created_at": "2026-12-28T00:21:50Z", "size_bytes": 15}, …]}
 ```
 
+### `GET /notes/{id}/html` — render a note as HTML
+Returns a standalone HTML page (`text/html`) titled with the note's title. Add
+`?fragment=true` to get only the rendered body, for embedding.
+```bash
+curl localhost:8000/notes/6c59…/html
+curl 'localhost:8000/notes/6c59…/html?fragment=true'
+# <h1>Hello</h1>
+# <p>World</p>
+```
+Rendering follows CommonMark plus tables and strikethrough. Raw HTML in a note is
+shown as text rather than run, `javascript:` links are not linked, and pages are
+served with a Content-Security-Policy that allows no scripts. Unknown ids return `404`.
+
 Each note is stored as `<id>.md` (content as submitted) plus `<id>.json` (metadata).
 
 ## Project layout
@@ -67,6 +80,7 @@ app/
   config.py      # Settings
   models.py      # Request/response schemas
   storage.py     # File-based note storage
+  rendering.py   # Markdown to HTML
   dependencies.py
   routers/       # One module per feature area
 tests/           # pytest suite
@@ -78,5 +92,5 @@ Work is delivered in phases, each on its own `zhrkrshn/<feature-name>` branch of
 - [x] **Phase 1 – Project setup:** scaffolding, health check, test harness
 - [x] **Phase 2 – Save notes:** `POST /notes` accepting Markdown text (and file upload)
 - [x] **Phase 3 – List notes:** `GET /notes`
-- [ ] **Phase 4 – Render notes:** `GET /notes/{id}/html` returns the rendered HTML
+- [x] **Phase 4 – Render notes:** `GET /notes/{id}/html` returns the rendered HTML
 - [ ] **Phase 5 – Grammar check:** `POST /grammar` returns grammar issues for a note

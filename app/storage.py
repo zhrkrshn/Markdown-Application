@@ -17,6 +17,7 @@ from app.models import NoteMeta
 
 logger = logging.getLogger(__name__)
 
+_NOTE_ID = re.compile(r"[0-9a-f]{32}")
 _HEADING = re.compile(r"^\s{0,3}#{1,6}\s+(.+?)\s*#*\s*$", re.MULTILINE)
 
 
@@ -58,3 +59,17 @@ class NoteStore:
             if (self.root / meta.filename).is_file():
                 notes.append(meta)
         return sorted(notes, key=lambda n: n.created_at, reverse=True)
+
+    def get(self, note_id: str) -> tuple[NoteMeta, str] | None:
+        """A note's metadata and Markdown content, or None if there is no such note."""
+        # Ids are uuid4 hex; checking the shape also keeps lookups inside root.
+        if not _NOTE_ID.fullmatch(note_id):
+            return None
+        try:
+            meta = NoteMeta.model_validate_json(
+                (self.root / f"{note_id}.json").read_text(encoding="utf-8")
+            )
+            content = (self.root / meta.filename).read_text(encoding="utf-8")
+        except (OSError, ValidationError):
+            return None
+        return meta, content
