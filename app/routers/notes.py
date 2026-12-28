@@ -1,10 +1,10 @@
 from pathlib import Path
 
-from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile, status
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, UploadFile, status
 
 from app.config import settings
 from app.dependencies import get_store
-from app.models import NoteCreate, NoteMeta
+from app.models import NoteCreate, NoteList, NoteMeta
 from app.storage import NoteStore, derive_title
 
 router = APIRouter(prefix="/notes", tags=["notes"])
@@ -21,6 +21,17 @@ UNPROCESSABLE = 422
 def _check_size(size_bytes: int) -> None:
     if size_bytes > settings.max_note_bytes:
         raise HTTPException(TOO_LARGE, f"Note exceeds the {settings.max_note_bytes}-byte limit.")
+
+
+@router.get("", response_model=NoteList)
+def list_notes(
+    limit: int = Query(50, ge=1, le=100, description="Most notes to return."),
+    offset: int = Query(0, ge=0, description="Notes to skip, for paging."),
+    store: NoteStore = Depends(get_store),
+) -> NoteList:
+    """List saved notes, newest first."""
+    notes = store.list_all()
+    return NoteList(total=len(notes), limit=limit, offset=offset, notes=notes[offset : offset + limit])
 
 
 @router.post("", response_model=NoteMeta, status_code=status.HTTP_201_CREATED)

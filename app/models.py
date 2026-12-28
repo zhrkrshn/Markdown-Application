@@ -24,3 +24,12 @@ class NoteMeta(BaseModel):
     filename: str
     created_at: datetime
     size_bytes: int
+
+
+class NoteList(BaseModel):
+    """A page of saved notes, newest first."""
+
+    total: int = Field(description="Number of saved notes in all.")
+    limit: int
+    offset: int
+    notes: list[NoteMeta]
