@@ -10,6 +10,7 @@ class Settings(BaseSettings):
 
     app_name: str = "Markdown Application"
     notes_dir: Path = Path("data/notes")
+    max_note_bytes: int = 1_000_000
 
 
 settings = Settings()
