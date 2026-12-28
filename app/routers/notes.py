@@ -5,6 +5,7 @@ from fastapi.responses import HTMLResponse
 
 from app.config import settings
 from app.dependencies import get_store
+from app.errors import NOT_FOUND, UNPROCESSABLE, UNSUPPORTED_TYPE, check_size
 from app.models import NoteCreate, NoteList, NoteMeta
 from app.rendering import CONTENT_SECURITY_POLICY, render_fragment, render_page
 from app.storage import NoteStore, derive_title
@@ -12,18 +13,6 @@ from app.storage import NoteStore, derive_title
 router = APIRouter(prefix="/notes", tags=["notes"])
 
 ALLOWED_EXTENSIONS = {".md", ".markdown"}
-
-
-# Plain status codes: Starlette renamed the 413/422 constants between releases.
-TOO_LARGE = 413
-UNSUPPORTED_TYPE = 415
-UNPROCESSABLE = 422
-NOT_FOUND = 404
-
-
-def _check_size(size_bytes: int) -> None:
-    if size_bytes > settings.max_note_bytes:
-        raise HTTPException(TOO_LARGE, f"Note exceeds the {settings.max_note_bytes}-byte limit.")
 
 
 @router.get("", response_model=NoteList)
@@ -42,7 +31,7 @@ def save_note(note: NoteCreate, store: NoteStore = Depends(get_store)) -> NoteMe
     """Save a note passed in as Markdown text."""
     if not note.content.strip():
         raise HTTPException(UNPROCESSABLE, "Note content is empty.")
-    _check_size(len(note.content.encode("utf-8")))
+    check_size(len(note.content.encode("utf-8")))
     return store.save(note.content, note.title)
 
 
@@ -57,7 +46,7 @@ async def upload_note(
     if original.suffix.lower() not in ALLOWED_EXTENSIONS:
         raise HTTPException(UNSUPPORTED_TYPE, "Only .md and .markdown files are accepted.")
     raw = await file.read(settings.max_note_bytes + 1)
-    _check_size(len(raw))
+    check_size(len(raw))
     try:
         content = raw.decode("utf-8-sig")
     except UnicodeDecodeError:

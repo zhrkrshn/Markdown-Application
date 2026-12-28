@@ -33,3 +33,27 @@ class NoteList(BaseModel):
     limit: int
     offset: int
     notes: list[NoteMeta]
+
+
+class GrammarCheckRequest(BaseModel):
+    """Markdown text to check without saving it."""
+
+    content: str = Field(min_length=1, description="The note body, in Markdown.")
+
+
+class GrammarIssue(BaseModel):
+    """One problem found in a note's prose."""
+
+    rule: str = Field(description="Id of the rule that matched.")
+    category: str = Field(description="spelling, grammar, punctuation or style.")
+    message: str
+    line: int = Field(description="1-based line in the Markdown where the paragraph starts.")
+    text: str = Field(description="The text the issue is about.")
+    context: str = Field(description="The surrounding prose.")
+    suggestions: list[str] = Field(default_factory=list)
+
+
+class GrammarReport(BaseModel):
+    checker: str = Field(description="Which checker produced the report.")
+    issue_count: int
+    issues: list[GrammarIssue]
