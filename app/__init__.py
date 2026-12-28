@@ -1,0 +1,1 @@
+"""Markdown note-taking application."""
