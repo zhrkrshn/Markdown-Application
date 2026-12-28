@@ -1,10 +1,12 @@
 from pathlib import Path
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, UploadFile, status
+from fastapi.responses import HTMLResponse
 
 from app.config import settings
 from app.dependencies import get_store
 from app.models import NoteCreate, NoteList, NoteMeta
+from app.rendering import CONTENT_SECURITY_POLICY, render_fragment, render_page
 from app.storage import NoteStore, derive_title
 
 router = APIRouter(prefix="/notes", tags=["notes"])
@@ -16,6 +18,7 @@ ALLOWED_EXTENSIONS = {".md", ".markdown"}
 TOO_LARGE = 413
 UNSUPPORTED_TYPE = 415
 UNPROCESSABLE = 422
+NOT_FOUND = 404
 
 
 def _check_size(size_bytes: int) -> None:
@@ -62,3 +65,24 @@ async def upload_note(
     if not content.strip():
         raise HTTPException(UNPROCESSABLE, "Note content is empty.")
     return store.save(content, title or derive_title(content, fallback=original.stem or "Untitled"))
+
+
+@router.get(
+    "/{note_id}/html",
+    response_class=HTMLResponse,
+    responses={404: {"description": "No note with this id."}},
+)
+def render_note(
+    note_id: str,
+    fragment: bool = Query(
+        False, description="Return only the rendered body, not a full HTML page."
+    ),
+    store: NoteStore = Depends(get_store),
+) -> HTMLResponse:
+    """Return a saved note rendered as HTML."""
+    found = store.get(note_id)
+    if found is None:
+        raise HTTPException(NOT_FOUND, "Note not found.")
+    meta, content = found
+    html = render_fragment(content) if fragment else render_page(content, meta.title)
+    return HTMLResponse(html, headers={"Content-Security-Policy": CONTENT_SECURITY_POLICY})
