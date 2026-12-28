@@ -1,0 +1,40 @@
+"""File-based note storage.
+
+Each note is stored as two files in the notes directory:
+  <id>.md    the Markdown content, exactly as submitted
+  <id>.json  its metadata (see NoteMeta)
+"""
+
+import re
+import uuid
+from datetime import datetime, timezone
+from pathlib import Path
+
+from app.models import NoteMeta
+
+_HEADING = re.compile(r"^\s{0,3}#{1,6}\s+(.+?)\s*#*\s*$", re.MULTILINE)
+
+
+def derive_title(content: str, fallback: str = "Untitled") -> str:
+    """Use the first Markdown ATX heading as the title, else the fallback."""
+    match = _HEADING.search(content)
+    return match.group(1).strip()[:200] if match else fallback
+
+
+class NoteStore:
+    def __init__(self, root: Path) -> None:
+        self.root = Path(root)
+
+    def save(self, content: str, title: str | None = None) -> NoteMeta:
+        self.root.mkdir(parents=True, exist_ok=True)
+        note_id = uuid.uuid4().hex
+        meta = NoteMeta(
+            id=note_id,
+            title=(title or "").strip() or derive_title(content),
+            filename=f"{note_id}.md",
+            created_at=datetime.now(timezone.utc),
+            size_bytes=len(content.encode("utf-8")),
+        )
+        (self.root / meta.filename).write_text(content, encoding="utf-8")
+        (self.root / f"{note_id}.json").write_text(meta.model_dump_json(), encoding="utf-8")
+        return meta
