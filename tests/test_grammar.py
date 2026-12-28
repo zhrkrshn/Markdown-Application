@@ -127,7 +127,8 @@ def test_languagetool_sends_annotation_and_maps_matches():
         return httpx.Response(200, json={"matches": [{
             "message": "Possible typo.", "offset": offset, "length": 3,
             "replacements": [{"value": "The"}],
-            "rule": {"id": "MORFOLOGIK_RULE_EN_US", "issueType": "misspelling"},
+            "rule": {"id": "MORFOLOGIK_RULE_EN_US", "issueType": "misspelling",
+                     "category": {"id": "TYPOS"}},
         }]})
 
     checker = LanguageToolChecker("http://lt.test/", client=_lt_client(handler))
@@ -138,6 +139,22 @@ def test_languagetool_sends_annotation_and_maps_matches():
     assert {"markup": CODE_PLACEHOLDER, "interpretAs": "code"} in annotation
     assert (issue.rule, issue.category, issue.text, issue.line) == ("MORFOLOGIK_RULE_EN_US", "spelling", "Teh", 5)
     assert issue.suggestions == ["The"]
+
+
+@pytest.mark.parametrize("rule, expected", [
+    ({"issueType": "misspelling", "category": {"id": "TYPOS"}}, "spelling"),
+    ({"issueType": "misspelling", "category": {"id": "MISC"}}, "grammar"),   # a/an
+    ({"issueType": "grammar", "category": {"id": "GRAMMAR"}}, "grammar"),
+    ({"issueType": "duplication", "category": {"id": "MISC"}}, "grammar"),
+    ({"issueType": "whitespace", "category": {"id": "TYPOGRAPHY"}}, "punctuation"),
+    ({"issueType": "typographical", "category": {"id": "PUNCTUATION"}}, "punctuation"),
+    ({"issueType": "style", "category": {"id": "STYLE"}}, "style"),
+    ({}, "style"),
+])
+def test_languagetool_categories(rule, expected):
+    from app.grammar.languagetool import _category
+
+    assert _category(rule) == expected
 
 
 def test_languagetool_errors_raise_unavailable():
