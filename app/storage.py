@@ -5,12 +5,17 @@ Each note is stored as two files in the notes directory:
   <id>.json  its metadata (see NoteMeta)
 """
 
+import logging
 import re
 import uuid
 from datetime import datetime, timezone
 from pathlib import Path
 
+from pydantic import ValidationError
+
 from app.models import NoteMeta
+
+logger = logging.getLogger(__name__)
 
 _HEADING = re.compile(r"^\s{0,3}#{1,6}\s+(.+?)\s*#*\s*$", re.MULTILINE)
 
@@ -38,3 +43,18 @@ class NoteStore:
         (self.root / meta.filename).write_text(content, encoding="utf-8")
         (self.root / f"{note_id}.json").write_text(meta.model_dump_json(), encoding="utf-8")
         return meta
+
+    def list_all(self) -> list[NoteMeta]:
+        """All saved notes, newest first. Unreadable or orphaned entries are skipped."""
+        if not self.root.is_dir():
+            return []
+        notes = []
+        for path in self.root.glob("*.json"):
+            try:
+                meta = NoteMeta.model_validate_json(path.read_text(encoding="utf-8"))
+            except (OSError, ValidationError) as exc:
+                logger.warning("Skipping unreadable note metadata %s: %s", path.name, exc)
+                continue
+            if (self.root / meta.filename).is_file():
+                notes.append(meta)
+        return sorted(notes, key=lambda n: n.created_at, reverse=True)

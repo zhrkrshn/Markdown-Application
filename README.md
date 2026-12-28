@@ -47,6 +47,17 @@ If no title is given, it is taken from the first Markdown heading, then the uplo
 file's name, then `Untitled`. Errors: `413` too large, `415` not a Markdown file,
 `422` empty or not UTF-8.
 
+### `GET /notes` — list saved notes
+Newest first, paged with `limit` (1–100, default 50) and `offset` (default 0).
+```bash
+curl 'localhost:8000/notes?limit=20&offset=0'
+```
+```json
+{"total": 2, "limit": 20, "offset": 0,
+ "notes": [{"id": "6c59…", "title": "Hello", "filename": "6c59….md",
+            "created_at": "2026-12-28T00:21:50Z", "size_bytes": 15}, …]}
+```
+
 Each note is stored as `<id>.md` (content as submitted) plus `<id>.json` (metadata).
 
 ## Project layout
@@ -66,6 +77,6 @@ Work is delivered in phases, each on its own `zhrkrshn/<feature-name>` branch of
 
 - [x] **Phase 1 – Project setup:** scaffolding, health check, test harness
 - [x] **Phase 2 – Save notes:** `POST /notes` accepting Markdown text (and file upload)
-- [ ] **Phase 3 – List notes:** `GET /notes`
+- [x] **Phase 3 – List notes:** `GET /notes`
 - [ ] **Phase 4 – Render notes:** `GET /notes/{id}/html` returns the rendered HTML
 - [ ] **Phase 5 – Grammar check:** `POST /grammar` returns grammar issues for a note
