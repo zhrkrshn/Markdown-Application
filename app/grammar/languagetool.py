@@ -15,7 +15,27 @@ from app.grammar.prose import CODE_PLACEHOLDER, ProseBlock
 from app.models import GrammarIssue
 
 _SEPARATOR = "\n\n"
-_CATEGORIES = {"misspelling": "spelling", "typographical": "punctuation", "grammar": "grammar"}
+# LanguageTool's rule category is the better guide: its issueType says
+# "misspelling" for some grammar rules (such as a/an) and has types like
+# "whitespace" and "duplication". The issue type is the fallback.
+_BY_CATEGORY = {
+    "TYPOS": "spelling",
+    "GRAMMAR": "grammar",
+    "PUNCTUATION": "punctuation",
+    "TYPOGRAPHY": "punctuation",
+}
+_BY_ISSUE_TYPE = {
+    "misspelling": "grammar",
+    "grammar": "grammar",
+    "duplication": "grammar",
+    "typographical": "punctuation",
+    "whitespace": "punctuation",
+}
+
+
+def _category(rule: dict) -> str:
+    category_id = rule.get("category", {}).get("id", "")
+    return _BY_CATEGORY.get(category_id) or _BY_ISSUE_TYPE.get(rule.get("issueType", ""), "style")
 
 
 class LanguageToolChecker:
@@ -53,7 +73,7 @@ class LanguageToolChecker:
             issues.append(make_issue(
                 blocks[i], offset - starts[i], offset + length - starts[i],
                 rule=rule.get("id", "LANGUAGETOOL"),
-                category=_CATEGORIES.get(rule.get("issueType", ""), "style"),
+                category=_category(rule),
                 message=match.get("message", ""),
                 suggestions=[r["value"] for r in match.get("replacements", [])[:5]],
             ))

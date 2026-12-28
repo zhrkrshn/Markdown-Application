@@ -98,6 +98,14 @@ alarms, so it catches common mistakes rather than everything. For thorough check
 [LanguageTool](https://dev.languagetool.org/http-server) server and set
 `MDAPP_LANGUAGETOOL_URL`; if that server cannot be reached the endpoints return `502`.
 
+To test against a real LanguageTool server, run one locally (for example with Docker:
+`docker run -p 8010:8010 erikvl87/languagetool`, or from the
+[standalone download](https://dev.languagetool.org/http-server)) and run:
+```bash
+MDAPP_TEST_LANGUAGETOOL_URL=http://localhost:8010 pytest tests/test_languagetool_live.py
+```
+These tests are skipped when the variable is not set.
+
 Each note is stored as `<id>.md` (content as submitted) plus `<id>.json` (metadata).
 
 ## Project layout
